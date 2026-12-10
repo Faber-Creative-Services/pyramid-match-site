@@ -1,13 +1,78 @@
 <!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Pyramid Match</title>
 <style>
-*{box-sizing:border-box}body{margin:0;background:#111626;color:#f6f7fc;font:16px Inter,Arial,sans-serif}main{max-width:1450px;margin:auto;padding:clamp(14px,3vw,44px)}header,.bar,footer{display:flex;align-items:center;justify-content:space-between;gap:12px}h1{font-size:clamp(34px,5vw,72px);line-height:1;margin:0;letter-spacing:-.06em}p{color:#c1c9da;line-height:1.5}button{font:inherit;color:inherit;background:#303951;border:0;border-radius:8px;padding:12px;cursor:pointer;touch-action:manipulation}button:focus-visible{outline:3px solid white}button:disabled{opacity:.55;cursor:default}#walls{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}article{background:#1b2234;border:1px solid #384059;border-top:4px solid var(--team);border-radius:14px;padding:clamp(10px,2vw,28px)}h2{font-size:24px;margin:0}.bar span,small{font:600 13px monospace;color:#c1c9da}.board{position:relative;width:min(100%,480px);aspect-ratio:1.15;margin:18px auto}.tile{position:absolute;width:18.8%;height:18.5%;padding:2px;font-weight:bold;font-size:clamp(12px,1.3vw,19px);border:1px solid #505c75;user-select:none;transition:background .15s}.tile[aria-pressed=true]{color:#111626;border:2px solid white}.rack{display:grid;grid-template-columns:repeat(5,1fr);gap:4px}.slot{min-height:56px;padding:6px;border-radius:5px;background:#131929;border-top:3px solid var(--c);text-align:center}.slot b{display:block;color:var(--c);font:700 13px monospace}.word{display:block;font-size:12px;margin-top:3px}.status{min-height:2.6em;margin:12px 0 0;font-size:14px}footer button{flex:1;font-weight:bold}.check{background:#dce7ff;color:#151c2d}@media(max-width:750px){#walls{grid-template-columns:1fr}.board{max-width:360px}.tile{font-size:16px}}
-
-#winner-dialog{color:#f6f7fc;background:#1b2234;border:1px solid var(--team);border-top:6px solid var(--team);border-radius:18px;text-align:center;padding:clamp(28px,6vw,80px);max-width:92vw}
-#winner-dialog::backdrop{background:rgb(8 12 23 / 85%)}
-#winner-title{font-size:clamp(40px,8vw,108px);letter-spacing:-.05em;color:var(--team);margin-bottom:24px}
-#winner-dialog button{margin:4px}
-@media(prefers-reduced-motion:no-preference){#winner-dialog[open]{animation:reveal .35s ease-out}@keyframes reveal{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}}
-</style><main><header><h1>Pyramid Match</h1><button id="restart">New round</button></header><p>Race to sort all 15 words. Find five categories of 1, 2, 3, 4 and 5 words. Tap related words, then press <b>Check</b>. A hint places one word for your team.</p><div id="walls"></div></main>
+:root {
+  color-scheme: dark;
+  font-family: "Barlow", "Helvetica Neue", Arial, sans-serif;
+  color: #fff8eb;
+  background: #100e22;
+}
+* { box-sizing: border-box }
+body {
+  margin: 0;
+  min-height: 100vh;
+  background: radial-gradient(ellipse at 12% 0%, #233d60 0, transparent 43%),
+              radial-gradient(ellipse at 87% 0%, #55314d 0, transparent 42%), #100e22;
+}
+main { width: min(1360px,100%); margin: auto; padding: 18px clamp(12px,3vw,48px) 28px }
+header { position: relative; display: grid; justify-items: center; gap: 12px; margin-bottom: 16px }
+h1,h2,p { margin: 0 }
+h1 {
+  text-transform: uppercase; font-style: italic; font-weight: 1000;
+  font-size: clamp(35px,5.2vw,78px); line-height: 1.12; letter-spacing: -.065em;
+  color: #fff1bb; text-shadow: 0 2px #d6a64a, 0 5px #64461f, 0 7px 18px #090915;
+}
+h1 em { color: white; font-style: inherit }
+header::before, #winner-dialog::before {
+  content: ""; height: 6px; width: min(230px,65%); display: block;
+  background: radial-gradient(circle,#fff6cb 1.4px,#d2aa57 2px,transparent 2.8px) left center/16px 6px repeat-x;
+  filter: drop-shadow(0 0 4px #ffbd52);
+}
+button { color: inherit; background: #292a40; border: 1px solid #676279; border-radius: 6px; padding: 10px 18px; font: inherit; font-weight: 700; cursor: pointer; touch-action: manipulation }
+button:focus-visible { outline: 3px solid white; outline-offset: 3px }
+#restart { position: absolute; right: 0; top: 16px; font-size: 13px }
+.rules { text-align: center; color: #d6d4e4; font-size: 14px; line-height: 1.5 }
+#walls { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: clamp(10px,2vw,28px) }
+article {
+  overflow: hidden; border: 1px solid color-mix(in srgb,var(--team) 57%,#353148);
+  border-radius: 16px; padding: 0 clamp(10px,1.5vw,24px) 16px;
+  background: radial-gradient(ellipse at 50% 20%,color-mix(in srgb,var(--team) 19%,#13132b), transparent 64%),#131222;
+  box-shadow: inset 0 2px var(--team), 0 12px 30px #09081770;
+}
+.bar { display: flex; align-items: center; justify-content: space-between; padding: 12px 0 10px; border-bottom: 1px solid #ffffff24 }
+.bar h2 { color: var(--team); text-transform: uppercase; font-size: clamp(23px,2.4vw,36px); letter-spacing: -.04em; font-weight: 900; font-style: italic }
+.bar span { font: bold 20px/1.2 "Courier New",monospace; color: #fff0c1; background: #0a0913; padding: 5px 12px; border: 1px solid #59505e; border-radius: 5px }
+.board { position: relative; width: min(100%,480px); height: clamp(260px,35vh,420px); margin: 12px auto; background: radial-gradient(circle,#ffffff18 1px,transparent 1.3px) center/9px 9px }
+.tile { position: absolute; width: 18.8%; height: 18.5%; padding: 2px; font-size: clamp(13px,1.45vw,22px); letter-spacing: -.025em; user-select: none;
+  border: 1px solid color-mix(in srgb,var(--team) 75%,white); border-radius: 7px;
+  background: linear-gradient(165deg,color-mix(in srgb,var(--team) 31%,#242239),#222237 73%);
+  box-shadow: inset 0 2px #ffffff42,inset 0 -4px #0005,0 2px 6px #0006;
+}
+.tile[aria-pressed=true] { color: #181426; border-color: white; box-shadow: inset 0 0 0 2px white,0 0 12px #fff5 }
+.rack { display: grid; grid-template-columns: repeat(5,minmax(0,1fr)); gap: 5px }
+.slot { min-height: 38px; text-align: center; padding: 5px 1px; border-radius: 4px; background: #0a0a15; border-top: 3px solid var(--c) }
+.slot b { color: var(--c); font: bold 14px monospace }
+.word { display: block; font-size: 12px }
+.status { min-height: 2.25em; padding: 7px 0; font-size: 14px; color: #ede3cb }
+footer { display: grid; grid-template-columns: 1fr 2fr; gap: 8px }
+footer button { text-transform: uppercase; letter-spacing: .08em }
+.check { color: #2f1e0a; background: linear-gradient(#fff0b5,#edb84f); border-color: #ffde8b; box-shadow: inset 0 -3px #a6703066 }
+button:disabled { opacity: .48; cursor: default }
+#winner-dialog { width: min(690px,94vw); text-align: center; padding: clamp(24px,5vw,68px); color: #fff7da; border: 2px solid #efd087; border-radius: 16px; background: radial-gradient(ellipse at top,color-mix(in srgb,var(--team) 32%,#1a162c),#171324 75%); box-shadow: 0 0 55px #ffbe5a33 }
+#winner-dialog::before { margin: 0 auto 20px }
+#winner-dialog::backdrop { background: #080710dc }
+#winner-title { color: var(--team); text-transform: uppercase; font-weight: 950; font-style: italic; letter-spacing: -.055em; font-size: clamp(38px,6.6vw,90px); line-height: 1.1; margin: 0 0 24px; text-shadow: 0 4px #12101c }
+#winner-dialog button { margin: 3px }
+@media(prefers-reduced-motion:no-preference) {
+  #winner-dialog[open] { animation: reveal .4s ease-out }
+  @keyframes reveal { from {opacity:0;transform:scale(.94)} to {opacity:1;transform:none} }
+}
+@media(max-width:750px) {
+  #walls { grid-template-columns: 1fr }
+  #restart { position: static; grid-row: 4; padding: 7px 16px }
+  header { gap: 8px }
+  .board { height: clamp(245px,60vw,340px) }
+}
+</style><main><header><h1>Pyramid <em>Match</em></h1><button id="restart">New round</button><p class="rules">First to sort all 15 words wins. Pick a group of 1–5 related words and press <b>Check</b>. <b>Hint</b> places one word.</p></header><div id="walls"></div></main>
 <dialog id="winner-dialog" aria-labelledby="winner-title">
 <h2 id="winner-title"></h2>
 <form method="dialog"><button autofocus>View boards</button><button type="button" class="check" id="play-again">New round</button></form>
@@ -50,6 +115,6 @@ function buildTeam(name,accent,order){
  if(group){selected.forEach(place);status.textContent='Correct group!'}else status.textContent='Try again. Select all remaining words in one category.';finish()};
  wall.querySelector('.hint').onclick=()=>{const choices=order.filter(w=>!placed.has(w));place(choices[Math.floor(Math.random()*choices.length)]);status.textContent='Hint placed. Select the remaining words in that category.';finish()};refresh()
 }
-function start(){winner=null;document.querySelector('#walls').replaceChildren();const order=groups.flat();for(let i=order.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[order[i],order[j]]=[order[j],order[i]]}buildTeam('A','#81c9ff',order);buildTeam('B','#d3a6ff',order)}
+function start(){winner=null;document.querySelector('#walls').replaceChildren();const order=groups.flat();for(let i=order.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[order[i],order[j]]=[order[j],order[i]]}buildTeam('A','#71dbff',order);buildTeam('B','#ff9fc6',order)}
 document.querySelector('#restart').onclick=start;start()
 </script></html>
