@@ -1,11 +1,31 @@
 <!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Pyramid Match</title>
 <style>
 *{box-sizing:border-box}body{margin:0;background:#111626;color:#f6f7fc;font:16px Inter,Arial,sans-serif}main{max-width:1450px;margin:auto;padding:clamp(14px,3vw,44px)}header,.bar,footer{display:flex;align-items:center;justify-content:space-between;gap:12px}h1{font-size:clamp(34px,5vw,72px);line-height:1;margin:0;letter-spacing:-.06em}p{color:#c1c9da;line-height:1.5}button{font:inherit;color:inherit;background:#303951;border:0;border-radius:8px;padding:12px;cursor:pointer;touch-action:manipulation}button:focus-visible{outline:3px solid white}button:disabled{opacity:.55;cursor:default}#walls{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}article{background:#1b2234;border:1px solid #384059;border-top:4px solid var(--team);border-radius:14px;padding:clamp(10px,2vw,28px)}h2{font-size:24px;margin:0}.bar span,small{font:600 13px monospace;color:#c1c9da}.board{position:relative;width:min(100%,480px);aspect-ratio:1.15;margin:18px auto}.tile{position:absolute;width:18.8%;height:18.5%;padding:2px;font-weight:bold;font-size:clamp(12px,1.3vw,19px);border:1px solid #505c75;user-select:none;transition:background .15s}.tile[aria-pressed=true]{color:#111626;border:2px solid white}.rack{display:grid;grid-template-columns:repeat(5,1fr);gap:4px}.slot{min-height:56px;padding:6px;border-radius:5px;background:#131929;border-top:3px solid var(--c);text-align:center}.slot b{display:block;color:var(--c);font:700 13px monospace}.word{display:block;font-size:12px;margin-top:3px}.status{min-height:2.6em;margin:12px 0 0;font-size:14px}footer button{flex:1;font-weight:bold}.check{background:#dce7ff;color:#151c2d}@media(max-width:750px){#walls{grid-template-columns:1fr}.board{max-width:360px}.tile{font-size:16px}}
+
+#winner-dialog{color:#f6f7fc;background:#1b2234;border:1px solid var(--team);border-top:6px solid var(--team);border-radius:18px;text-align:center;padding:clamp(28px,6vw,80px);max-width:92vw}
+#winner-dialog::backdrop{background:rgb(8 12 23 / 85%)}
+#winner-title{font-size:clamp(40px,8vw,108px);letter-spacing:-.05em;color:var(--team);margin-bottom:24px}
+#winner-dialog button{margin:4px}
+@media(prefers-reduced-motion:no-preference){#winner-dialog[open]{animation:reveal .35s ease-out}@keyframes reveal{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}}
 </style><main><header><h1>Pyramid Match</h1><button id="restart">New round</button></header><p>Race to sort all 15 words. Find five categories of 1, 2, 3, 4 and 5 words. Tap related words, then press <b>Check</b>. A hint places one word for your team.</p><div id="walls"></div></main>
+<dialog id="winner-dialog" aria-labelledby="winner-title">
+<h2 id="winner-title"></h2>
+<form method="dialog"><button autofocus>View boards</button><button type="button" class="check" id="play-again">New round</button></form>
+</dialog>
 <script>
 const groups=[['Violin'],['Circle','Square'],['Gold','Iron','Copper'],['Mars','Earth','Venus','Saturn'],['Tiger','Zebra','Otter','Panda','Wolf']];
 const colors=['#ffc66d','#76dbaa','#79b8ff','#ff848a','#c3a1ff'];
 let winner;
+const winnerDialog=document.querySelector('#winner-dialog');
+function announceWinner(name,accent){
+ winnerDialog.style.setProperty('--team',accent);
+ document.querySelector('#winner-title').textContent='Team '+name+' wins!';
+ winnerDialog.showModal();
+}
+document.querySelector('#play-again').onclick=()=>{
+ winnerDialog.close();
+ start();
+};
 function buildTeam(name,accent,order){
  const wall=document.createElement('article');
  wall.style.setProperty('--team',accent);
@@ -25,7 +45,7 @@ function buildTeam(name,accent,order){
  function place(w){const t=tiles.get(w),from=t.getBoundingClientRect(),i=groups.findIndex(g=>g.includes(w));t.hidden=true;placed.add(w);
  const word=document.createElement('strong');word.className='word';word.style.color=colors[i];word.textContent=w;rack.children[i].append(word);
  const to=word.getBoundingClientRect();if(!matchMedia('(prefers-reduced-motion: reduce)').matches)word.animate([{transform:'translate('+(from.x-to.x)+'px,'+(from.y-to.y)+'px)',opacity:.5},{transform:'none',opacity:1}],{duration:420})}
- function finish(){selected.clear();if(placed.size===15){if(!winner){winner=name;status.textContent='Team '+name+' wins!'}else status.textContent='Finished! Team '+winner+' won the round.'}refresh()}
+ function finish(){selected.clear();if(placed.size===15){if(!winner){winner=name;status.textContent='Team '+name+' wins!';announceWinner(name,accent)}else status.textContent='Finished! Team '+winner+' won the round.'}refresh()}
  wall.querySelector('.check').onclick=()=>{const group=groups.find(g=>g.some(w=>selected.has(w))&&g.every(w=>placed.has(w)||selected.has(w))&&[...selected].every(w=>g.includes(w)));
  if(group){selected.forEach(place);status.textContent='Correct group!'}else status.textContent='Try again. Select all remaining words in one category.';finish()};
  wall.querySelector('.hint').onclick=()=>{const choices=order.filter(w=>!placed.has(w));place(choices[Math.floor(Math.random()*choices.length)]);status.textContent='Hint placed. Select the remaining words in that category.';finish()};refresh()
